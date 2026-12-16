@@ -97,6 +97,33 @@ export const SettingsSheet: React.FC<Props> = ({
               </div>
             </div>
 
+            <div className="settings-row">
+              <span>界面尺寸</span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {(
+                  [
+                    { key: 'regular', label: '常规版' },
+                    { key: 'se', label: 'iPhone SE' }
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={`preset-chip ${
+                      (settings.layoutMode || 'regular') === item.key
+                        ? 'active'
+                        : ''
+                    }`}
+                    onClick={() =>
+                      onUpdateSettings({ ...settings, layoutMode: item.key })
+                    }
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div
               className="settings-row"
               style={{ cursor: 'pointer' }}

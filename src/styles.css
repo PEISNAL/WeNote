@@ -1906,3 +1906,147 @@ button {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
 }
+
+/* =========================================================
+   iPhone SE Small-Screen Mode (Larger Icons & Touch Targets)
+   ========================================================= */
+[data-layout="se"] .icon-btn {
+  width: 42px;
+  height: 42px;
+}
+
+[data-layout="se"] .icon-btn svg {
+  transform: scale(1.24);
+}
+
+[data-layout="se"] .folder-ear {
+  height: 38px;
+  font-size: 15.5px;
+  padding: 0 22px;
+}
+
+[data-layout="se"] .folder-ear.active {
+  height: 44px;
+}
+
+[data-layout="se"] .bubble-pill {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+[data-layout="se"] .bubble-add-circle {
+  width: 34px;
+  height: 34px;
+}
+
+[data-layout="se"] .bubble-add-circle svg {
+  transform: scale(1.22);
+}
+
+[data-layout="se"] .todo-check-btn {
+  width: 25px;
+  height: 25px;
+  margin-top: 1px;
+  border-width: 1.8px;
+}
+
+[data-layout="se"] .todo-check-btn svg {
+  transform: scale(1.2);
+}
+
+[data-layout="se"] .drag-handle-btn,
+[data-layout="se"] .card-more-btn {
+  width: 42px;
+  height: 42px;
+}
+
+[data-layout="se"] .drag-handle-btn svg,
+[data-layout="se"] .card-more-btn svg {
+  transform: scale(1.22);
+}
+
+[data-layout="se"] .card-menu-item {
+  padding: 11px 13px;
+  font-size: 15px;
+}
+
+[data-layout="se"] .card-menu-item svg {
+  transform: scale(1.2);
+}
+
+[data-layout="se"] .quick-trigger-bar {
+  height: 54px;
+  font-size: 15.5px;
+  padding: 0 18px 0 20px;
+}
+
+[data-layout="se"] .quick-trigger-icons {
+  gap: 18px;
+}
+
+[data-layout="se"] .quick-trigger-icons svg {
+  transform: scale(1.26);
+}
+
+[data-layout="se"] .fab-primary {
+  width: 54px;
+  height: 54px;
+}
+
+[data-layout="se"] .fab-primary svg {
+  transform: scale(1.2);
+}
+
+[data-layout="se"] .circle-action-btn {
+  width: 40px;
+  height: 40px;
+}
+
+[data-layout="se"] .circle-action-btn svg {
+  transform: scale(1.22);
+}
+
+[data-layout="se"] .toolbar-icon-btn {
+  height: 40px;
+  padding: 0 13px;
+  font-size: 14px;
+  gap: 6px;
+}
+
+[data-layout="se"] .toolbar-icon-btn svg {
+  transform: scale(1.2);
+}
+
+[data-layout="se"] .floating-submit-btn {
+  height: 50px;
+  min-width: 172px;
+  font-size: 16px;
+}
+
+[data-layout="se"] .floating-submit-btn svg {
+  transform: scale(1.18);
+}
+
+[data-layout="se"] .image-mini-thumb {
+  width: 72px;
+  height: 72px;
+}
+
+[data-layout="se"] .audio-play-btn {
+  width: 38px;
+  height: 38px;
+}
+
+[data-layout="se"] .audio-play-btn svg {
+  transform: scale(1.2);
+}
+
+[data-layout="se"] .sheet-backdrop {
+  padding: calc(16px + var(--safe-top)) 12px calc(16px + var(--safe-bottom));
+}
+
+[data-layout="se"] .sheet-stack {
+  height: min(88%, 620px);
+  gap: 11px;
+}

@@ -143,13 +143,17 @@ export const App: React.FC = () => {
       isDark ? 'dark' : 'light'
     );
     document.documentElement.setAttribute('data-mode', mode);
+    document.documentElement.setAttribute(
+      'data-layout',
+      settings.layoutMode || 'regular'
+    );
 
     if (Capacitor.isNativePlatform()) {
       StatusBar.setStyle({
         style: isDark ? Style.Dark : Style.Light
       }).catch(() => {});
     }
-  }, [settings.theme, mode]);
+  }, [settings.theme, settings.layoutMode, mode]);
 
   // Reminder Polling Timer (checks due todos every 5s)
   useEffect(() => {

@@ -73,6 +73,7 @@ export interface LabPreset {
 
 export interface AppSettings {
   theme: 'light' | 'dark' | 'system';
+  layoutMode?: 'regular' | 'se';
   defaultMode: AppMode;
   hapticsEnabled: boolean;
   speechLang: string;

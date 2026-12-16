@@ -16,6 +16,7 @@ export const DEFAULT_LAB_PRESETS: LabPreset[] = [];
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'light',
+  layoutMode: 'regular',
   defaultMode: 'daily',
   hapticsEnabled: true,
   speechLang: 'zh-CN'
