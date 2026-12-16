@@ -1,0 +1,12 @@
+node_modules
+dist
+WeNote-iOS-WebApp
+.DS_Store
+android/.gradle
+android/app/build
+android/build
+android/capacitor-cordova-android-plugins/build
+android/local.properties
+android/app/*.keystore
+*.apk
+*.log

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="paperBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF9F6" />
+      <stop offset="100%" stop-color="#ECEAE4" />
+    </linearGradient>
+    <filter id="cardShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.12" />
+    </filter>
+  </defs>
+
+  <!-- Ceramic Paper Background -->
+  <rect width="512" height="512" rx="116" fill="url(#paperBg)" />
+
+  <!-- Back Folder Divider Tab (Lab / Second Layer) -->
+  <path
+    d="M254 142 C254 128 265 118 279 118 L348 118 C362 118 372 128 372 142 L372 184 L254 184 Z"
+    fill="#C9C6BD"
+  />
+  <rect x="116" y="160" width="280" height="226" rx="34" fill="#D5D2CA" />
+
+  <!-- Front Archival Folder Sheet with Die-Cut Left Ear -->
+  <g filter="url(#cardShadow)">
+    <path
+      d="M116 154
+         C116 138 128 126 144 126
+         L222 126
+         C238 126 248 136 254 150
+         L262 168
+         L362 168
+         C381 168 396 183 396 202
+         L396 362
+         C396 381 381 396 362 396
+         L150 396
+         C131 396 116 381 116 362
+         Z"
+      fill="#18181A"
+    />
+  </g>
+
+  <!-- Minimal Editorial Note Lines -->
+  <rect x="164" y="236" width="184" height="16" rx="8" fill="#F5F5F2" />
+  <rect x="164" y="278" width="124" height="16" rx="8" fill="#8E8E93" />
+
+  <!-- Subtle Signal Dot (Reminder / Lab Precision Mark) -->
+  <circle cx="336" cy="286" r="10" fill="#C84B31" />
+</svg>
