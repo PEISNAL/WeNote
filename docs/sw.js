@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wenote-pwa-v2';
+const CACHE_NAME = 'wenote-pwa-v3';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './wenote-icon.jpg'];
 
 self.addEventListener('install', (event) => {

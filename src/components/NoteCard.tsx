@@ -14,6 +14,7 @@ import {
 import { TAG_TONE_META } from '../lib/db';
 import { BubbleTag, MediaAttachment, NoteEntry } from '../types';
 import { AudioCapsulePlayer } from './AudioCapsulePlayer';
+import { STEP_COLORS } from './ComposerSheet';
 
 interface Props {
   note: NoteEntry;
@@ -27,6 +28,7 @@ interface Props {
   onDragHandlePointerDown?: (e: React.PointerEvent<HTMLButtonElement>, noteId: string) => void;
   onEdit: (note: NoteEntry) => void;
   onToggleTodo: (note: NoteEntry) => void;
+  onToggleLabStep?: (note: NoteEntry, stepId: string) => void;
   onTogglePin: (note: NoteEntry) => void;
   onDelete: (note: NoteEntry) => void;
   onPreviewImage: (att: MediaAttachment) => void;
@@ -61,6 +63,7 @@ export const NoteCard: React.FC<Props> = ({
   onDragHandlePointerDown,
   onEdit,
   onToggleTodo,
+  onToggleLabStep,
   onTogglePin,
   onDelete,
   onPreviewImage
@@ -200,6 +203,33 @@ export const NoteCard: React.FC<Props> = ({
               <span style={{ color: 'var(--ink-tertiary)' }}>无文字内容</span>
             )}
           </p>
+        </div>
+      )}
+
+      {note.labSteps && note.labSteps.length > 0 && (
+        <div
+          className="lab-steps-list"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {note.labSteps.map((step, idx) => {
+            const colorHex =
+              STEP_COLORS.find((c) => c.key === step.color)?.hex || '#18181A';
+            return (
+              <div
+                key={step.id}
+                className={`lab-step-row ${step.done ? 'is-step-done' : ''}`}
+                onClick={() => onToggleLabStep?.(note, step.id)}
+              >
+                <span
+                  className="step-num-badge small"
+                  style={{ backgroundColor: colorHex }}
+                >
+                  {idx + 1}
+                </span>
+                <span className="lab-step-text">{step.text}</span>
+              </div>
+            );
+          })}
         </div>
       )}
 

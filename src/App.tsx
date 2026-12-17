@@ -214,17 +214,24 @@ export const App: React.FC = () => {
   const allTodos = useMemo(
     () =>
       notes
-        .filter((n) => n.isTodo)
+        .filter((n) => n.mode === 'daily' || n.isTodo)
         .sort((a, b) => {
           if (Boolean(a.todoDone) !== Boolean(b.todoDone)) {
             return a.todoDone ? 1 : -1;
           }
-          return (a.remindAt || a.createdAt) - (b.remindAt || b.createdAt);
+          if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+          const ah = typeof a.sortOrder === 'number';
+          const bh = typeof b.sortOrder === 'number';
+          if (ah && bh && a.sortOrder !== b.sortOrder) {
+            return (a.sortOrder as number) - (b.sortOrder as number);
+          }
+          if (ah !== bh) return ah ? -1 : 1;
+          return b.createdAt - a.createdAt;
         }),
     [notes]
   );
 
-  // Sync pending todos to Android Home Screen Widget
+  // Sync ALL unfinished daily / todo items to Android Home Screen Widget
   useEffect(() => {
     if (!loaded) return;
     const pendingTexts = allTodos
@@ -232,6 +239,21 @@ export const App: React.FC = () => {
       .slice(0, 4)
       .map((t) => t.content || '待办事项');
     syncNativeWidgetTodos(pendingTexts);
+  }, [loaded, allTodos]);
+
+  // Also refresh widget whenever Android app returns to foreground/background
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !loaded) return;
+    const sub = CapApp.addListener('appStateChange', () => {
+      const pendingTexts = allTodos
+        .filter((t) => !t.todoDone)
+        .slice(0, 4)
+        .map((t) => t.content || '待办事项');
+      syncNativeWidgetTodos(pendingTexts);
+    });
+    return () => {
+      sub.then((l) => l.remove());
+    };
   }, [loaded, allTodos]);
 
   const filteredNotes = useMemo(() => {
@@ -282,6 +304,12 @@ export const App: React.FC = () => {
           return b.updatedAt - a.updatedAt;
         }
         if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        const aHasOrder = typeof a.sortOrder === 'number';
+        const bHasOrder = typeof b.sortOrder === 'number';
+        if (aHasOrder && bHasOrder && a.sortOrder !== b.sortOrder) {
+          return (a.sortOrder as number) - (b.sortOrder as number);
+        }
+        if (aHasOrder !== bHasOrder) return aHasOrder ? -1 : 1;
         return b.createdAt - a.createdAt;
       });
   }, [notes, mode, selectedFilterTag, searchQuery, tagMap]);
@@ -300,7 +328,7 @@ export const App: React.FC = () => {
     if (!feedRef.current) return;
     const map = new Map<string, number>();
     feedRef.current
-      .querySelectorAll<HTMLElement>('[data-active-daily="true"]')
+      .querySelectorAll<HTMLElement>('[data-reorderable="true"]')
       .forEach((el) => {
         if (el.dataset.noteId) {
           map.set(el.dataset.noteId, el.getBoundingClientRect().top);
@@ -317,14 +345,14 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('click', close);
   }, [openMenuNoteId]);
 
-  // Smooth weighted FLIP glide whenever active daily cards change order
+  // Smooth weighted FLIP glide whenever reorderable cards change order
   useLayoutEffect(() => {
     const prevMap = flipRectsRef.current;
     if (prevMap.size === 0 || !feedRef.current) return;
 
     const currentDragging = dragRef.current?.id;
     const els = feedRef.current.querySelectorAll<HTMLElement>(
-      '[data-active-daily="true"]'
+      '[data-reorderable="true"]'
     );
     els.forEach((el) => {
       const id = el.dataset.noteId;
@@ -352,11 +380,11 @@ export const App: React.FC = () => {
     e: React.PointerEvent<HTMLButtonElement>,
     noteId: string
   ) => {
-    if (mode !== 'daily') return;
     e.preventDefault();
     e.stopPropagation();
     triggerHaptic('light', settings.hapticsEnabled);
 
+    const activeMode = mode;
     setOpenMenuNoteId(null);
     setSettlingId(null);
     dragRef.current = { id: noteId, lastY: e.clientY, offsetY: 0, lastSwapAt: 0 };
@@ -375,7 +403,7 @@ export const App: React.FC = () => {
       if (Date.now() - state.lastSwapAt < 110) return;
 
       const cards = Array.from(
-        feedRef.current.querySelectorAll<HTMLElement>('[data-active-daily="true"]')
+        feedRef.current.querySelectorAll<HTMLElement>('[data-reorderable="true"]')
       );
       const currentIdx = cards.findIndex(
         (el) => el.dataset.noteId === state.id
@@ -414,7 +442,11 @@ export const App: React.FC = () => {
         triggerHaptic('selection', settings.hapticsEnabled);
         setNotes((prev) => {
           const orderedActive = prev
-            .filter((n) => n.mode === 'daily' && !n.todoDone)
+            .filter(
+              (n) =>
+                n.mode === activeMode &&
+                (activeMode === 'daily' ? !n.todoDone : true)
+            )
             .sort((a, b) => {
               if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
               const ah = typeof a.sortOrder === 'number';
@@ -465,8 +497,8 @@ export const App: React.FC = () => {
         latest
           .filter(
             (n) =>
-              n.mode === 'daily' &&
-              !n.todoDone &&
+              n.mode === activeMode &&
+              (activeMode === 'daily' ? !n.todoDone : true) &&
               typeof n.sortOrder === 'number'
           )
           .forEach((n) => {
@@ -491,9 +523,9 @@ export const App: React.FC = () => {
   const handleSaveNote = async (entry: NoteEntry) => {
     const exists = notes.some((n) => n.id === entry.id);
     let finalEntry = entry;
-    if (!exists && entry.mode === 'daily') {
+    if (!exists) {
       const existingOrders = notes
-        .filter((n) => n.mode === 'daily' && typeof n.sortOrder === 'number')
+        .filter((n) => n.mode === entry.mode && typeof n.sortOrder === 'number')
         .map((n) => n.sortOrder as number);
       if (existingOrders.length > 0) {
         finalEntry = { ...entry, sortOrder: Math.min(...existingOrders) - 1 };
@@ -527,6 +559,20 @@ export const App: React.FC = () => {
       ...note,
       todoDone: !note.todoDone,
       reminded: !note.todoDone ? true : note.reminded,
+      updatedAt: Date.now()
+    };
+    await saveNote(updated);
+    setNotes((prev) => prev.map((n) => (n.id === note.id ? updated : n)));
+  };
+
+  const handleToggleLabStep = async (note: NoteEntry, stepId: string) => {
+    if (!note.labSteps) return;
+    triggerHaptic('light', settings.hapticsEnabled);
+    const updated: NoteEntry = {
+      ...note,
+      labSteps: note.labSteps.map((s) =>
+        s.id === stepId ? { ...s, done: !s.done } : s
+      ),
       updatedAt: Date.now()
     };
     await saveNote(updated);
@@ -787,7 +833,7 @@ export const App: React.FC = () => {
                 <div
                   key={note.id}
                   data-note-id={note.id}
-                  data-active-daily={mode === 'daily' ? 'true' : undefined}
+                  data-reorderable="true"
                   style={{
                     position: 'relative',
                     zIndex: elevated ? 50 : 1
@@ -796,7 +842,7 @@ export const App: React.FC = () => {
                   <NoteCard
                     note={note}
                     tagMap={tagMap}
-                    draggable={mode === 'daily' && !searchQuery}
+                    draggable={!searchQuery}
                     isDragging={draggingId === note.id}
                     isSettling={settlingId === note.id}
                     dragOffsetY={draggingId === note.id ? dragOffsetY : 0}
@@ -811,6 +857,7 @@ export const App: React.FC = () => {
                       setComposerOpen(true);
                     }}
                     onToggleTodo={handleToggleTodo}
+                    onToggleLabStep={handleToggleLabStep}
                     onTogglePin={handleTogglePin}
                     onDelete={handleDeleteNote}
                     onPreviewImage={(att) => setPreviewImage(att)}

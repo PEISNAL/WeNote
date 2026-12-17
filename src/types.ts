@@ -45,6 +45,15 @@ export interface LabTableData {
   rows: string[][];
 }
 
+export type StepColor = 'ink' | 'blue' | 'green' | 'amber' | 'red' | 'purple';
+
+export interface LabStepItem {
+  id: string;
+  text: string;
+  color: StepColor;
+  done?: boolean;
+}
+
 export interface NoteEntry {
   id: string;
   mode: AppMode;
@@ -55,6 +64,7 @@ export interface NoteEntry {
   attachments: MediaAttachment[];
   labParams: LabParamItem[];
   labTable?: LabTableData;
+  labSteps?: LabStepItem[];
   isTodo?: boolean;
   todoDone?: boolean;
   remindAt?: number;

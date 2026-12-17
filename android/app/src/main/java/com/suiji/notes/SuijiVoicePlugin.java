@@ -98,7 +98,8 @@ public class SuijiVoicePlugin extends Plugin {
             WeNoteWidgetProvider.PREFS_NAME,
             Context.MODE_PRIVATE
         );
-        prefs.edit().putString(WeNoteWidgetProvider.KEY_TODOS, items.toString()).apply();
+        // Use commit() so SharedPreferences is flushed synchronously before RemoteViews reads it
+        prefs.edit().putString(WeNoteWidgetProvider.KEY_TODOS, items.toString()).commit();
         WeNoteWidgetProvider.refreshAll(ctx);
         call.resolve();
     }

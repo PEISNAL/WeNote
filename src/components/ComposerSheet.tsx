@@ -6,6 +6,7 @@ import {
   Check,
   FileText,
   Image as ImageIcon,
+  ListOrdered,
   Mic,
   Plus,
   Share,
@@ -24,10 +25,21 @@ import {
   AppMode,
   BubbleTag,
   LabParamItem,
+  LabStepItem,
   LabTableData,
   MediaAttachment,
-  NoteEntry
+  NoteEntry,
+  StepColor
 } from '../types';
+
+export const STEP_COLORS: Array<{ key: StepColor; hex: string; label: string }> = [
+  { key: 'ink', hex: '#18181A', label: '石墨' },
+  { key: 'blue', hex: '#2B6CB0', label: '精蓝' },
+  { key: 'green', hex: '#2F7D57', label: '松绿' },
+  { key: 'amber', hex: '#C47D1A', label: '琥珀' },
+  { key: 'red', hex: '#C84B31', label: '朱砂' },
+  { key: 'purple', hex: '#7B5EA7', label: '暮紫' }
+];
 import { AudioCapsulePlayer } from './AudioCapsulePlayer';
 import { VoiceRecorderBox } from './VoiceRecorderBox';
 
@@ -92,11 +104,18 @@ export const ComposerSheet: React.FC<Props> = ({
   const [labTable, setLabTable] = useState<LabTableData | undefined>(
     editingNote?.labTable
   );
+  const [labSteps, setLabSteps] = useState<LabStepItem[]>(
+    editingNote?.labSteps || []
+  );
+  const [activeStepColor, setActiveStepColor] = useState<StepColor>('blue');
 
   // Panels open strictly on demand (no forced pre-filled clutter)
   const [showVoiceBox, setShowVoiceBox] = useState(initialOpenVoice);
   const [showReminderPanel, setShowReminderPanel] = useState(
     Boolean(editingNote?.remindAt) || initialTodo
+  );
+  const [showStepsEditor, setShowStepsEditor] = useState(
+    Boolean(editingNote?.labSteps && editingNote.labSteps.length > 0)
   );
   const [showParamsEditor, setShowParamsEditor] = useState(
     Boolean(editingNote?.labParams && editingNote.labParams.length > 0)
@@ -190,6 +209,46 @@ export const ComposerSheet: React.FC<Props> = ({
     setRemindAt(d.getTime());
   };
 
+  // Lab Colored Steps
+  const toggleSteps = () => {
+    if (!showStepsEditor) {
+      setShowStepsEditor(true);
+      if (labSteps.length === 0) {
+        setLabSteps([
+          { id: `ls-${Date.now()}`, text: '', color: activeStepColor, done: false }
+        ]);
+      }
+    } else {
+      setShowStepsEditor(false);
+    }
+  };
+
+  const addLabStep = (colorOverride?: StepColor) => {
+    const col = colorOverride || activeStepColor;
+    setLabSteps((prev) => [
+      ...prev,
+      {
+        id: `ls-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        text: '',
+        color: col,
+        done: false
+      }
+    ]);
+  };
+
+  const cycleStepColor = (id: string) => {
+    triggerHaptic('selection', hapticsEnabled);
+    setLabSteps((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const idx = STEP_COLORS.findIndex((c) => c.key === s.color);
+        const next = STEP_COLORS[(idx + 1) % STEP_COLORS.length].key;
+        setActiveStepColor(next);
+        return { ...s, color: next };
+      })
+    );
+  };
+
   // Lab Params
   const toggleParams = () => {
     if (!showParamsEditor) {
@@ -226,6 +285,7 @@ export const ComposerSheet: React.FC<Props> = ({
   const cleanedParams = labParams.filter(
     (p) => p.key.trim() || p.value.trim()
   );
+  const cleanedSteps = labSteps.filter((s) => s.text.trim().length > 0);
   const hasTableRows =
     showTableEditor &&
     labTable &&
@@ -235,6 +295,7 @@ export const ComposerSheet: React.FC<Props> = ({
     content.trim().length > 0 ||
     attachments.length > 0 ||
     cleanedParams.length > 0 ||
+    cleanedSteps.length > 0 ||
     Boolean(hasTableRows);
 
   const buildEntrySnapshot = (): NoteEntry => {
@@ -252,6 +313,7 @@ export const ComposerSheet: React.FC<Props> = ({
       tagIds: selectedTagIds,
       attachments,
       labParams: mode === 'lab' ? cleanedParams : [],
+      labSteps: mode === 'lab' && cleanedSteps.length > 0 ? cleanedSteps : undefined,
       labTable:
         mode === 'lab' && hasTableRows && labTable
           ? {
@@ -534,6 +596,87 @@ export const ComposerSheet: React.FC<Props> = ({
             </div>
           )}
 
+          {/* Lab Colored Numbered Plan Steps */}
+          {mode === 'lab' && showStepsEditor && (
+            <div className="editor-section-card">
+              <div className="step-color-picker-row">
+                {STEP_COLORS.map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    className={`step-color-dot ${
+                      activeStepColor === c.key ? 'selected' : ''
+                    }`}
+                    style={{ backgroundColor: c.hex }}
+                    onClick={() => {
+                      triggerHaptic('selection', hapticsEnabled);
+                      setActiveStepColor(c.key);
+                    }}
+                    title={c.label}
+                  />
+                ))}
+                <button
+                  type="button"
+                  className="preset-chip"
+                  style={{ marginLeft: 'auto', fontSize: 12, padding: '3px 10px' }}
+                  onClick={() => addLabStep()}
+                >
+                  + 加序号
+                </button>
+              </div>
+
+              <div className="step-edit-list">
+                {labSteps.map((step, idx) => {
+                  const colorHex =
+                    STEP_COLORS.find((c) => c.key === step.color)?.hex || '#18181A';
+                  return (
+                    <div key={step.id} className="step-edit-row">
+                      <button
+                        type="button"
+                        className="step-num-badge"
+                        style={{ backgroundColor: colorHex }}
+                        onClick={() => cycleStepColor(step.id)}
+                        title="点击切换序号颜色"
+                      >
+                        {idx + 1}
+                      </button>
+                      <input
+                        className="param-cell-input"
+                        placeholder={`步骤 ${idx + 1}…`}
+                        value={step.text}
+                        onChange={(e) =>
+                          setLabSteps((prev) =>
+                            prev.map((s) =>
+                              s.id === step.id ? { ...s, text: e.target.value } : s
+                            )
+                          )
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addLabStep(step.color);
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="card-more-btn"
+                        style={{ width: 28, height: 28 }}
+                        onClick={() =>
+                          setLabSteps((prev) =>
+                            prev.filter((s) => s.id !== step.id)
+                          )
+                        }
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Lab Params (on-demand only) */}
           {mode === 'lab' && showParamsEditor && (
             <div className="editor-section-card">
@@ -809,6 +952,14 @@ export const ComposerSheet: React.FC<Props> = ({
 
             {mode === 'lab' && (
               <>
+                <button
+                  type="button"
+                  className={`toolbar-icon-btn ${showStepsEditor ? 'active' : ''}`}
+                  onClick={toggleSteps}
+                >
+                  <ListOrdered size={16} />
+                  序号
+                </button>
                 <button
                   type="button"
                   className={`toolbar-icon-btn ${showParamsEditor ? 'active' : ''}`}
